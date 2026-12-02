@@ -7,11 +7,13 @@ import uniandes.dpoo.proyecto1.conjunto.Equipo;
 import uniandes.dpoo.proyecto1.conjunto.InscripcionEquipo;
 import uniandes.dpoo.proyecto1.conjunto.Sancion;
 import uniandes.dpoo.proyecto1.individuales.InscripcionDisciplina;
+import uniandes.dpoo.proyecto1.torneos.Participante;
 
 /**
- * Participación de un usuario como jugador. Se asocia a Usuario y no hereda de Socio.
+ * Participación de un usuario como jugador. Se asocia a Usuario y no hereda de Socio. En los torneos
+ * individuales de sencillos el jugador ocupa un cupo él solo, por eso es un Participante.
  */
-public class PerfilJugador
+public class PerfilJugador implements Participante
 {
     private Usuario usuario;
     private boolean activo;
@@ -142,5 +144,29 @@ public class PerfilJugador
     public boolean esEntrenador()
     {
         return usuario.getRol().equals("Entrenador");
+    }
+
+    /**
+     * RF-S-15 / RF-E-13 - Inscribirse a un torneo
+     *
+     * El nombre del jugador es el de su usuario.
+     */
+    @Override
+    public String getNombre()
+    {
+        return usuario.getNombre();
+    }
+
+    /**
+     * RF-S-15 / RF-E-13 - Inscribirse a un torneo
+     *
+     * Un jugador solo es un participante de una persona: él mismo.
+     */
+    @Override
+    public List<PerfilJugador> getJugadores()
+    {
+        List<PerfilJugador> jugadores = new ArrayList<PerfilJugador>();
+        jugadores.add(this);
+        return jugadores;
     }
 }

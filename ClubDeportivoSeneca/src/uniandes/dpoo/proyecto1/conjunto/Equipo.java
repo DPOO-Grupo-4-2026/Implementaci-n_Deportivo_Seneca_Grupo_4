@@ -7,12 +7,14 @@ import uniandes.dpoo.proyecto1.excepciones.AccionNoPermitidaException;
 import uniandes.dpoo.proyecto1.excepciones.CupoExcedidoException;
 import uniandes.dpoo.proyecto1.excepciones.JugadorNoHabilitadoException;
 import uniandes.dpoo.proyecto1.excepciones.ReglaDominioException;
+import uniandes.dpoo.proyecto1.torneos.Participante;
 import uniandes.dpoo.proyecto1.usuarios.PerfilJugador;
 
 /**
- * Conjunto de jugadores de un único deporte y una única categoría.
+ * Conjunto de jugadores de un único deporte y una única categoría. En los torneos de conjunto el equipo
+ * completo ocupa un cupo, por eso es un Participante.
  */
-public class Equipo
+public class Equipo implements Participante
 {
     private String nombre;
     private int cupoMaximo;
@@ -69,6 +71,23 @@ public class Equipo
     public void agregarInscripcion(InscripcionEquipo inscripcion)
     {
         inscripciones.add(inscripcion);
+    }
+
+    /**
+     * RF-S-15 - Inscribir mi equipo a un torneo
+     *
+     * Los jugadores que hoy están inscritos en el equipo. El torneo los usa para revisar repetidos y para
+     * entregar el bono a cada uno.
+     */
+    @Override
+    public List<PerfilJugador> getJugadores()
+    {
+        List<PerfilJugador> jugadores = new ArrayList<PerfilJugador>();
+        for (InscripcionEquipo inscripcion : inscripciones)
+        {
+            jugadores.add(inscripcion.getJugador());
+        }
+        return jugadores;
     }
 
     // ------------------------------------------------------------------

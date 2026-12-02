@@ -1,0 +1,87 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 16
+skinparam dpi 160
+skinparam nodesep 25
+skinparam ArrowFontSize 12
+skinparam padding 8
+skinparam ranksep 40
+hide members
+hide circle
+package interfaz {
+ abstract class AplicacionClub
+}
+package persistencia {
+ class PersistenciaClub
+ class PersistenciaTorneos
+}
+package administracion {
+ class "      Club      " as Club
+}
+package usuarios {
+ abstract class Usuario
+ class Socio
+ abstract class Empleado
+ class Entrenador
+ class Fisioterapeuta
+ class Administrador
+ class Invitado
+ class PerfilJugador
+ Usuario <|-- Socio
+ Usuario <|-- Empleado
+ Usuario <|-- Administrador
+ Usuario <|-- Invitado
+ Empleado <|-- Entrenador
+ Empleado <|-- Fisioterapeuta
+ Usuario "1" --> "0..1" PerfilJugador
+}
+package conjunto {
+ class Equipo
+}
+package individuales {
+ class DisciplinaIndividual
+}
+package torneos {
+ interface Participante
+ class Pareja
+ abstract class Torneo
+ class TorneoConjunto
+ class TorneoIndividual
+ interface Premiacion
+ class PremiacionRecreativa
+ class PremiacionCompetitiva
+ class CuadroEliminacion
+ class Encuentro
+ class InscripcionTorneo
+ Torneo <|-- TorneoConjunto
+ Torneo <|-- TorneoIndividual
+ Torneo "1" --> "1" Premiacion
+ Premiacion <|.. PremiacionRecreativa
+ Premiacion <|.. PremiacionCompetitiva
+ Torneo "1" *-- "1" CuadroEliminacion
+ CuadroEliminacion "1" *-- "0..*" Encuentro
+ Torneo "1" *-- "0..*" InscripcionTorneo
+ InscripcionTorneo "0..*" --> "1" Participante
+ Participante <|.. Pareja
+}
+package tienda {
+ abstract class Venta
+ class BonoDescuento
+ Venta --> "0..1" BonoDescuento
+}
+Participante <|.. Equipo
+Participante <|.. PerfilJugador
+Club "1" o-- "0..*" Usuario
+Club "1" o-- "0..*" Equipo
+Club "1" o-- "0..*" DisciplinaIndividual
+Club "1" o-- "0..*" Torneo
+Usuario "1" -left-> "0..*" BonoDescuento
+AplicacionClub --> "1" Club
+PersistenciaClub ..> Club
+PersistenciaTorneos ..> Club
+TorneoConjunto -[hidden]down-> TorneoIndividual
+PremiacionRecreativa -[hidden]down-> PremiacionCompetitiva
+@enduml

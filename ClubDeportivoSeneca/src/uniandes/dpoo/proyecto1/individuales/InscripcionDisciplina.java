@@ -83,4 +83,15 @@ public class InscripcionDisciplina
         puntajeRanking = nuevoPuntaje;
         return ajuste;
     }
+
+    /**
+     * RF-A-13 - Crear un torneo
+     *
+     * Cuántos partidos de práctica ha jugado en esta disciplina (uno por cada ajuste de ranking). Sirve para
+     * desempatar el ranking cuando se escogen los mejores de un nivel.
+     */
+    public int contarPartidosJugados()
+    {
+        return ajustes.size();
+    }
 }

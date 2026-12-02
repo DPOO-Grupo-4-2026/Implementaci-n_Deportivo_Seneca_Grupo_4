@@ -15,6 +15,7 @@ import uniandes.dpoo.proyecto1.entrenamiento.RegistroAsistencia;
 import uniandes.dpoo.proyecto1.entrenamiento.SesionEntrenamiento;
 import uniandes.dpoo.proyecto1.excepciones.ReglaDominioException;
 import uniandes.dpoo.proyecto1.tienda.Alergeno;
+import uniandes.dpoo.proyecto1.tienda.BonoDescuento;
 import uniandes.dpoo.proyecto1.tienda.CodigoDescuento;
 import uniandes.dpoo.proyecto1.tienda.Existencia;
 import uniandes.dpoo.proyecto1.tienda.LineaVenta;
@@ -330,7 +331,37 @@ public class OpcionesComunes
      */
     private static void terminarCompra(Club club, Venta venta, UbicacionInventario ubicacion, Usuario comprador)
     {
-        String codigo = Entrada.texto("Codigo de descuento (Enter si no tiene)");
+        // RF-S-18 - Usar un bono de torneo. Si se usa, ya no se pregunta por código (RN-48: no se acumulan).
+        boolean usoBono = false;
+        List<BonoDescuento> bonos = comprador.consultarBonosDisponibles();
+        if (!bonos.isEmpty() && Entrada.confirmar("Tiene " + bonos.size() + " bono(s) de torneos. Quiere usar uno en esta compra?"))
+        {
+            List<String> nombres = new ArrayList<String>();
+            for (BonoDescuento bono : bonos)
+            {
+                nombres.add(bono.getCodigo() + " - " + Math.round(bono.getPorcentaje() * 100) + "%");
+            }
+            int posicion = Entrada.escoger("Cual bono?", nombres);
+            if (posicion >= 0)
+            {
+                try
+                {
+                    venta.aplicarBono(bonos.get(posicion));
+                    usoBono = true;
+                    Entrada.linea("Bono aplicado: " + Math.round(bonos.get(posicion).getPorcentaje() * 100) + "%");
+                }
+                catch (ReglaDominioException e)
+                {
+                    Entrada.rechazo(e);
+                }
+            }
+        }
+
+        String codigo = "";
+        if (!usoBono)
+        {
+            codigo = Entrada.texto("Codigo de descuento (Enter si no tiene)");
+        }
         if (!codigo.isEmpty())
         {
             CodigoDescuento descuento = club.buscarCodigoDescuento(codigo);

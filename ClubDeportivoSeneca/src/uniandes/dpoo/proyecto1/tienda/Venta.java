@@ -24,6 +24,7 @@ public abstract class Venta
     private int puntosGenerados;
     private int puntosRedimidos;
     private CodigoDescuento codigoDescuento;
+    private BonoDescuento bono;
     private boolean cerrada;
     private List<LineaVenta> lineas;
 
@@ -39,6 +40,12 @@ public abstract class Venta
         this.puntosRedimidos = 0;
         this.cerrada = false;
         this.lineas = new ArrayList<LineaVenta>();
+        this.bono = null;
+    }
+
+    public BonoDescuento getBono()
+    {
+        return bono;
     }
 
     public String getId()
@@ -209,6 +216,11 @@ public abstract class Venta
         {
             throw new VentaRechazadaException("RN-30", "La venta ya tiene un descuento y no se puede acumular otro");
         }
+        // RN-48: si la venta ya tiene un bono, se rechaza el código (no se acumulan).
+        if (bono != null)
+        {
+            throw new VentaRechazadaException("RN-48", "La venta ya tiene un bono y no se puede acumular otro descuento");
+        }
         codigoDescuento = codigo;
     }
 
@@ -261,6 +273,14 @@ public abstract class Venta
         {
             descuento = suma * codigoDescuento.porcentajePara(comprador);
         }
+        // RN-48: si la venta tiene bono, el descuento sale del porcentaje del bono y el bono queda usado
+        // cuando la venta se cierra.
+        // (no puede haber código y bono a la vez, así que no se pisan). bono.usar() va al final, justo antes de
+        // cerrar, para que si algo falla en el camino el bono no se pierda.
+        if (bono != null)
+        {
+            descuento = suma * bono.getPorcentaje();
+        }
         double base = suma - descuento;
         // 3. Impuesto y propina, según el tipo de venta
         double impuestos = calcularImpuestos(base);
@@ -283,6 +303,39 @@ public abstract class Venta
         }
         comprador.redimirPuntos(puntosRedimidos, this);
         comprador.acumularPuntos(puntosGenerados, this);
+        if (bono != null)
+        {
+            bono.usar();
+        }
         cerrada = true;
+    }
+
+    /**
+     * RF-S-18 - Usar un bono en una compra
+     *
+     * Aplica a esta compra un bono ganado en un torneo recreativo. El bono debe ser del comprador, no puede
+     * estar usado y la venta no puede tener ya un código de descuento ni otro bono.
+     *
+     * Reglas: RN-48
+     */
+    public void aplicarBono(BonoDescuento bonoAUsar) throws ReglaDominioException
+    {
+        if (cerrada)
+        {
+            throw new VentaRechazadaException("RN-34", "La venta " + id + " ya esta cerrada");
+        }
+        if (!comprador.getBonos().contains(bonoAUsar))
+        {
+            throw new VentaRechazadaException("RN-48", "El bono " + bonoAUsar.getCodigo() + " no es de " + comprador.getNombre());
+        }
+        if (bonoAUsar.isUsado())
+        {
+            throw new VentaRechazadaException("RN-48", "El bono " + bonoAUsar.getCodigo() + " ya fue usado");
+        }
+        if (codigoDescuento != null || bono != null)
+        {
+            throw new VentaRechazadaException("RN-48", "La venta ya tiene un descuento y no se puede acumular otro");
+        }
+        bono = bonoAUsar;
     }
 }

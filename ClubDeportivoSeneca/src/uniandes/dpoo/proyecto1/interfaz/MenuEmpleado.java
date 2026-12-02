@@ -65,6 +65,7 @@ public class MenuEmpleado
             opciones.add("Sugerir un producto o snack               (RF-E-11)");
             opciones.add("Comprar en la tienda con mi codigo        (RF-E-12)");
             opciones.add("Comprar en la cafeteria con mi codigo     (RF-E-12)");
+            opciones.add("Torneos internos                          (RF-E-13)");
             if (esEntrenador())
             {
                 opciones.add("Crear una sesion y convocar jugadores     (RF-E-02)");
@@ -83,8 +84,9 @@ public class MenuEmpleado
                 case 7: sugerirProducto(); break;
                 case 8: mostrarCodigo(); OpcionesComunes.comprarEnTienda(club, empleado); break;
                 case 9: mostrarCodigo(); OpcionesComunes.comprarEnCafeteria(club, empleado); break;
-                case 10: crearSesion(); break;
-                case 11: registrarAsistencia(); break;
+                case 10: OpcionesTorneos.menuEmpleado(club, empleado); break;
+                case 11: crearSesion(); break;
+                case 12: registrarAsistencia(); break;
                 default: seguir = false;
             }
         }

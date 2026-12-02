@@ -7,6 +7,7 @@ import java.util.List;
 import uniandes.dpoo.proyecto1.excepciones.AccionNoPermitidaException;
 import uniandes.dpoo.proyecto1.excepciones.ReglaDominioException;
 import uniandes.dpoo.proyecto1.excepciones.VentaRechazadaException;
+import uniandes.dpoo.proyecto1.tienda.BonoDescuento;
 import uniandes.dpoo.proyecto1.tienda.CodigoDescuento;
 import uniandes.dpoo.proyecto1.tienda.MovimientoPuntos;
 import uniandes.dpoo.proyecto1.tienda.TipoPuntos;
@@ -25,6 +26,7 @@ public abstract class Usuario
     private int saldoPuntosFidelidad;
     private PerfilJugador perfilJugador;
     private List<MovimientoPuntos> movimientosPuntos;
+    private List<BonoDescuento> bonos;
 
     public Usuario(String login, String password, String nombre, LocalDate fechaNacimiento)
     {
@@ -35,6 +37,7 @@ public abstract class Usuario
         this.activo = true;
         this.saldoPuntosFidelidad = 0;
         this.movimientosPuntos = new ArrayList<MovimientoPuntos>();
+        this.bonos = new ArrayList<BonoDescuento>();
     }
 
     public String getLogin()
@@ -194,5 +197,53 @@ public abstract class Usuario
     public CodigoDescuento getCodigoDescuento()
     {
         return null;
+    }
+
+    public List<BonoDescuento> getBonos()
+    {
+        return bonos;
+    }
+
+    /**
+     * RF-A-15 - Registrar el resultado de la final
+     *
+     * Guarda un bono ganado en un torneo recreativo.
+     */
+    public void agregarBono(BonoDescuento bono)
+    {
+        bonos.add(bono);
+    }
+
+    /**
+     * RF-S-18 - Usar un bono en una compra
+     *
+     * Los bonos que el usuario todavía no ha usado.
+     *
+     * Reglas: RN-48
+     */
+    public List<BonoDescuento> consultarBonosDisponibles()
+    {
+        List<BonoDescuento> disponibles = new ArrayList<BonoDescuento>();
+        for (BonoDescuento bono : bonos)
+        {
+            if (!bono.isUsado())
+            {
+                disponibles.add(bono);
+            }
+        }
+        return disponibles;
+    }
+
+    /**
+     * RF-S-15 / RF-E-13 - Inscribirse a un torneo
+     *
+     * Si el usuario puede jugar un torneo en esa fecha. En general sí; los empleados redefinen este método
+     * porque no pueden jugar si están de turno.
+     *
+     * Reglas: RN-44
+     */
+    public boolean estaDisponibleParaTorneo(LocalDate fecha)
+    {
+        return true;
     }
 }

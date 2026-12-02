@@ -5,38 +5,66 @@ import java.io.IOException;
 import uniandes.dpoo.proyecto1.administracion.Club;
 import uniandes.dpoo.proyecto1.excepciones.ReglaDominioException;
 import uniandes.dpoo.proyecto1.persistencia.PersistenciaClub;
-import uniandes.dpoo.proyecto1.usuarios.Administrador;
-import uniandes.dpoo.proyecto1.usuarios.Empleado;
-import uniandes.dpoo.proyecto1.usuarios.Socio;
+import uniandes.dpoo.proyecto1.persistencia.PersistenciaTorneos;
 import uniandes.dpoo.proyecto1.usuarios.Usuario;
 
 /**
- * La aplicación del Club Deportivo Séneca. Aquí empieza todo.
+ * Lo que tienen en común las tres aplicaciones del club (socio/jugador, empleado y administrador).
  *
  * Al arrancar carga el club de datos/club.txt. Si ese archivo todavía no existe, carga el club de ejemplo de
- * datos/club_ejemplo.txt. Luego da la bienvenida y pide el login. Según el rol de quien entra, abre el menú del
- * socio, del empleado o del administrador. Cada vez que alguien cierra sesión, el club se guarda en
- * datos/club.txt, así que lo que se haga queda para la próxima vez.
+ * datos/club_ejemplo.txt. Luego da la bienvenida y pide el login. Cada aplicación dice quién puede entrar y qué
+ * menú le abre (AplicacionSocio, AplicacionEmpleado, AplicacionAdministrador, cada una con su main). Cada vez
+ * que alguien cierra sesión, el club se guarda en datos/club.txt, así que lo que se haga queda para la próxima
+ * vez.
  */
-public class AplicacionClub
+public abstract class AplicacionClub
 {
     private static final File ARCHIVO = new File("datos/club.txt");
     private static final File ARCHIVO_EJEMPLO = new File("datos/club_ejemplo.txt");
+    private static final File ARCHIVO_TORNEOS = new File("datos/torneos.txt");
 
     private Club club;
     private PersistenciaClub persistencia;
+    private PersistenciaTorneos persistenciaTorneos;
 
-    public AplicacionClub()
+    protected AplicacionClub()
     {
         persistencia = new PersistenciaClub();
+        persistenciaTorneos = new PersistenciaTorneos();
     }
 
-    public static void main(String[] args)
+    /**
+     * Nombre de la aplicación, para el título de bienvenida. Ej: "Aplicacion de socios y jugadores".
+     */
+    protected abstract String getNombreAplicacion();
+
+    /**
+     * Dice si este tipo de usuario puede usar esta aplicación.
+     */
+    protected abstract boolean puedeEntrar(Usuario usuario);
+
+    /**
+     * Abre el menú que le corresponde al usuario que acaba de entrar.
+     */
+    protected abstract void abrirMenu(Club club, Usuario usuario);
+
+    /**
+     * Si en la bienvenida aparece la opción de volver al club de ejemplo. Borra todo lo hecho, así que por
+     * defecto no aparece; solo la aplicación del administrador la muestra.
+     */
+    protected boolean permiteReiniciar()
     {
-        AplicacionClub aplicacion = new AplicacionClub();
-        if (aplicacion.cargarClub())
+        return false;
+    }
+
+    /**
+     * Lo que hace cada main: cargar el club y, si se pudo, mostrar la bienvenida.
+     */
+    protected void ejecutar()
+    {
+        if (cargarClub())
         {
-            aplicacion.iniciar();
+            iniciar();
         }
     }
 
@@ -54,6 +82,13 @@ public class AplicacionClub
         try
         {
             club = persistencia.cargar(archivo);
+            // Los torneos se cargan después del club: buscan equipos y jugadores que ya deben existir.
+            // Solo se cargan si se cargó el club guardado (club.txt); con el club de ejemplo se empieza sin
+            // torneos. En reiniciar() no hace falta borrar torneos.txt: guardarClub() lo escribe vacío.
+            if (archivo == ARCHIVO)
+            {
+                persistenciaTorneos.cargar(club, ARCHIVO_TORNEOS);
+            }
             Entrada.aviso("Se cargo el club de " + archivo.getPath() + ".");
             return true;
         }
@@ -69,6 +104,7 @@ public class AplicacionClub
         try
         {
             persistencia.guardar(club, ARCHIVO);
+            persistenciaTorneos.guardar(club, ARCHIVO_TORNEOS);
             Entrada.aviso("Cambios guardados en " + ARCHIVO.getPath() + ".");
         }
         catch (IOException e)
@@ -82,12 +118,18 @@ public class AplicacionClub
         boolean seguir = true;
         while (seguir)
         {
-            Entrada.titulo("Bienvenido al " + club.getNombre());
+            Entrada.titulo("Bienvenido al " + club.getNombre() + " - " + getNombreAplicacion());
             Entrada.linea("Horario: " + club.getHoraApertura() + " a " + club.getHoraCierre());
-            int opcion = Entrada.menu(new String[] {
-                "Iniciar sesion",
-                "Ver los usuarios de ejemplo",
-                "Volver a empezar con el club de ejemplo" }, "Salir");
+            String[] opciones;
+            if (permiteReiniciar())
+            {
+                opciones = new String[] { "Iniciar sesion", "Ver los usuarios de ejemplo", "Volver a empezar con el club de ejemplo" };
+            }
+            else
+            {
+                opciones = new String[] { "Iniciar sesion", "Ver los usuarios de ejemplo" };
+            }
+            int opcion = Entrada.menu(opciones, "Salir");
 
             if (opcion == 1)
             {
@@ -113,8 +155,7 @@ public class AplicacionClub
     /**
      * RF-S-01, RF-E-01, RF-A-01 - Autenticarse
      *
-     * Pide login y clave. Si el club los acepta, abre el menú que le toca según su rol. El rol lo dice el
-     * mismo usuario con getRol(), así que aquí solo se decide qué menú abrir.
+     * Pide login y clave. Si el club los acepta y el usuario puede usar esta aplicación, le abre su menú.
      */
     private void iniciarSesion()
     {
@@ -133,21 +174,15 @@ public class AplicacionClub
             return;
         }
 
+        if (!puedeEntrar(usuario))
+        {
+            Entrada.aviso("Un usuario de tipo " + usuario.getRol() + " no puede usar la " + getNombreAplicacion() + ".");
+            Entrada.pausa();
+            return;
+        }
+
         Entrada.exito("Hola, " + usuario.getNombre() + ". Entraste como " + usuario.getRol() + ".");
-        String rol = usuario.getRol();
-        if (rol.equals("Socio"))
-        {
-            new MenuSocio(club, (Socio) usuario).mostrar();
-        }
-        else if (rol.equals("Administrador"))
-        {
-            new MenuAdministrador(club, (Administrador) usuario).mostrar();
-        }
-        else
-        {
-            // Entrenador o fisioterapeuta: los dos son empleados
-            new MenuEmpleado(club, (Empleado) usuario).mostrar();
-        }
+        abrirMenu(club, usuario);
         guardarClub();
     }
 

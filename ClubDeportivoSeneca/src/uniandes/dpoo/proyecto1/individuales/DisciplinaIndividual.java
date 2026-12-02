@@ -1,5 +1,7 @@
 package uniandes.dpoo.proyecto1.individuales;
 
+import java.util.Comparator;
+import java.util.Collections;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -233,5 +235,47 @@ public class DisciplinaIndividual
         }
         reserva.setPartido(partido);
         return partido;
+    }
+
+    /**
+     * RF-A-13 - Crear un torneo
+     *
+     * Los mejores jugadores activos de un nivel en esta disciplina, para los cupos preferenciales. Se ordena
+     * por puntaje de ranking; si hay empate, va primero quien haya jugado más partidos. Devuelve como mucho
+     * la cantidad pedida.
+     *
+     * Reglas: RN-40
+     */
+    public List<PerfilJugador> mejoresJugadores(Nivel nivel, int cantidad)
+    {
+        List<InscripcionDisciplina> candidatos = new ArrayList<InscripcionDisciplina>();
+        for (InscripcionDisciplina inscripcion : inscripciones)
+        {
+            if (inscripcion.getNivel() == nivel && inscripcion.getJugador().isActivo())
+            {
+                candidatos.add(inscripcion);
+            }
+        }
+
+        // Mayor ranking primero; si empatan, va primero quien ha jugado más partidos
+        Collections.sort(candidatos, new Comparator<InscripcionDisciplina>()
+        {
+            @Override
+            public int compare(InscripcionDisciplina a, InscripcionDisciplina b)
+            {
+                if (a.getPuntajeRanking() != b.getPuntajeRanking())
+                {
+                    return b.getPuntajeRanking() - a.getPuntajeRanking();
+                }
+                return b.contarPartidosJugados() - a.contarPartidosJugados();
+            }
+        });
+
+        List<PerfilJugador> mejores = new ArrayList<PerfilJugador>();
+        for (int i = 0; i < candidatos.size() && i < cantidad; i++)
+        {
+            mejores.add(candidatos.get(i).getJugador());
+        }
+        return mejores;
     }
 }

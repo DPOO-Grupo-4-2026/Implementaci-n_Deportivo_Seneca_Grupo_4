@@ -1,5 +1,7 @@
 package uniandes.dpoo.proyecto1.administracion;
 
+import uniandes.dpoo.proyecto1.torneos.Participante;
+import java.util.Comparator;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -24,6 +26,8 @@ import uniandes.dpoo.proyecto1.excepciones.JugadorNoHabilitadoException;
 import uniandes.dpoo.proyecto1.excepciones.ReglaDominioException;
 import uniandes.dpoo.proyecto1.excepciones.VentaRechazadaException;
 import uniandes.dpoo.proyecto1.individuales.DisciplinaIndividual;
+import uniandes.dpoo.proyecto1.individuales.Modalidad;
+import uniandes.dpoo.proyecto1.individuales.Nivel;
 import uniandes.dpoo.proyecto1.individuales.Instalacion;
 import uniandes.dpoo.proyecto1.individuales.Reserva;
 import uniandes.dpoo.proyecto1.tienda.CodigoDescuento;
@@ -36,10 +40,16 @@ import uniandes.dpoo.proyecto1.tienda.SugerenciaProducto;
 import uniandes.dpoo.proyecto1.tienda.TipoMovimiento;
 import uniandes.dpoo.proyecto1.tienda.UbicacionInventario;
 import uniandes.dpoo.proyecto1.tienda.Venta;
+import uniandes.dpoo.proyecto1.torneos.EstadoTorneo;
+import uniandes.dpoo.proyecto1.torneos.Premiacion;
+import uniandes.dpoo.proyecto1.torneos.Torneo;
+import uniandes.dpoo.proyecto1.torneos.TorneoConjunto;
+import uniandes.dpoo.proyecto1.torneos.TorneoIndividual;
 import uniandes.dpoo.proyecto1.usuarios.Administrador;
 import uniandes.dpoo.proyecto1.usuarios.Empleado;
 import uniandes.dpoo.proyecto1.usuarios.Entrenador;
 import uniandes.dpoo.proyecto1.usuarios.Fisioterapeuta;
+import uniandes.dpoo.proyecto1.usuarios.Invitado;
 import uniandes.dpoo.proyecto1.usuarios.PerfilJugador;
 import uniandes.dpoo.proyecto1.usuarios.Usuario;
 
@@ -73,6 +83,7 @@ public class Club
     private List<Turno> turnos;
     private List<SolicitudCambioTurno> solicitudes;
     private List<PagoMensualidad> pagos;
+    private List<Torneo> torneos;
 
     public Club(String nombre, LocalTime horaApertura, LocalTime horaCierre)
     {
@@ -98,6 +109,7 @@ public class Club
         this.turnos = new ArrayList<Turno>();
         this.solicitudes = new ArrayList<SolicitudCambioTurno>();
         this.pagos = new ArrayList<PagoMensualidad>();
+        this.torneos = new ArrayList<Torneo>();
     }
 
     public String getNombre()
@@ -293,6 +305,16 @@ public class Club
     public void agregarPago(PagoMensualidad pago)
     {
         pagos.add(pago);
+    }
+
+    public List<Torneo> getTorneos()
+    {
+        return Collections.unmodifiableList(torneos);
+    }
+
+    public void agregarTorneo(Torneo torneo)
+    {
+        torneos.add(torneo);
     }
 
     // ------------------------------------------------------------------
@@ -784,6 +806,11 @@ public class Club
                 throw new AccionNoPermitidaException("RN-37", reemplazo.getNombre() + " ya tiene un turno a esa hora");
             }
         }
+        // RN-44: si el reemplazo está inscrito en un torneo que cae este día, se rechaza el cambio.
+        if (tieneTorneoEseDia(reemplazo, turno.getDia()))
+        {
+            throw new AccionNoPermitidaException("RN-44", reemplazo.getNombre() + " esta inscrito en un torneo ese dia y no puede tomar el turno");
+        }
         // Se revisa la cobertura cada 30 minutos, contando el turno como si ya fuera del reemplazo.
         // Nada se cambia hasta saber que el cambio se puede hacer.
         LocalTime hora = turno.getHoraInicio();
@@ -801,5 +828,229 @@ public class Club
         turno.setEmpleado(reemplazo);
         solicitud.setEstado(EstadoSolicitud.APROBADA);
         solicitud.setResueltaPor(administrador);
+    }
+
+    // ------------------------------------------------------------------
+    // Torneos internos
+    // ------------------------------------------------------------------
+
+    /**
+     * RF-A-13 - Crear un torneo
+     *
+     * El administrador crea un torneo de un deporte de conjunto. El nombre no se puede repetir, debe haber al
+     * menos 2 cupos y la fecha límite de los cupos preferenciales no puede ser después de la fecha del torneo.
+     * Ninguna de las dos fechas puede ser anterior a hoy.
+     * Al crearlo, el club le pasa la lista de los mejores equipos de esa categoría (tantos como cupos
+     * preferenciales tenga) y lo guarda.
+     *
+     * Reglas: RN-40, RN-50, RN-51
+     */
+    public TorneoConjunto crearTorneoConjunto(Administrador administrador, String nombreTorneo, LocalDate fecha, int cupos, LocalDate fechaLimitePreferencial, Premiacion premiacion, DeporteConjunto deporte, Categoria categoria, LocalDate hoy) throws ReglaDominioException
+    {
+        revisarDatosTorneo(nombreTorneo, fecha, cupos, fechaLimitePreferencial, hoy);
+        TorneoConjunto torneo = new TorneoConjunto(nombreTorneo, fecha, cupos, fechaLimitePreferencial, premiacion, deporte, categoria);
+        List<Equipo> mejores = mejoresEquipos(deporte, categoria, torneo.contarCuposPreferenciales());
+        torneo.setPreferentes(new ArrayList<Participante>(mejores));
+        torneos.add(torneo);
+        return torneo;
+    }
+
+    /**
+     * RF-A-13 - Crear un torneo
+     *
+     * Igual que el de conjunto, pero para una disciplina individual. Si es de dobles, la disciplina debe
+     * admitir dobles. Las fechas no pueden ser anteriores a hoy. Los preferentes salen de los mejores
+     * jugadores de la disciplina en ese nivel.
+     *
+     * Reglas: RN-40, RN-50, RN-51
+     */
+    public TorneoIndividual crearTorneoIndividual(Administrador administrador, String nombreTorneo, LocalDate fecha, int cupos, LocalDate fechaLimitePreferencial, Premiacion premiacion, DisciplinaIndividual disciplina, Nivel nivel, Modalidad modalidad, LocalDate hoy) throws ReglaDominioException
+    {
+        revisarDatosTorneo(nombreTorneo, fecha, cupos, fechaLimitePreferencial, hoy);
+        if (modalidad == Modalidad.DOBLES && !disciplina.admiteDobles())
+        {
+            throw new AccionNoPermitidaException("RN-43", disciplina.getNombre() + " no se juega en dobles");
+        }
+        TorneoIndividual torneo = new TorneoIndividual(nombreTorneo, fecha, cupos, fechaLimitePreferencial, premiacion, disciplina, nivel, modalidad);
+        List<PerfilJugador> mejores = disciplina.mejoresJugadores(nivel, torneo.contarCuposPreferenciales());
+        torneo.setPreferentes(new ArrayList<Participante>(mejores));
+        torneos.add(torneo);
+        return torneo;
+    }
+
+    /**
+     * RF-S-17 - Consultar torneos
+     *
+     * Busca un torneo por nombre. Devuelve null si no existe.
+     */
+    public Torneo buscarTorneo(String nombreTorneo)
+    {
+        for (Torneo torneo : torneos)
+        {
+            if (torneo.getNombre().equalsIgnoreCase(nombreTorneo))
+            {
+                return torneo;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * RF-S-17 - Consultar torneos
+     *
+     * Los torneos que están en el estado pedido.
+     */
+    public List<Torneo> consultarTorneos(EstadoTorneo estado)
+    {
+        List<Torneo> encontrados = new ArrayList<Torneo>();
+        for (Torneo torneo : torneos)
+        {
+            if (torneo.getEstado() == estado)
+            {
+                encontrados.add(torneo);
+            }
+        }
+        return encontrados;
+    }
+
+    /**
+     * RF-A-13 - Crear un torneo
+     *
+     * Los mejores equipos activos de un deporte y una categoría, según cuántos partidos internos han ganado
+     * (se miran los marcadores de los partidos ya jugados). Devuelve como mucho la cantidad pedida.
+     *
+     * Reglas: RN-40
+     */
+    public List<Equipo> mejoresEquipos(DeporteConjunto deporte, Categoria categoria, int cantidad)
+    {
+        List<Equipo> candidatos = new ArrayList<Equipo>();
+        for (Equipo equipo : equipos)
+        {
+            if (equipo.isActivo() && equipo.getDeporte() == deporte && equipo.getCategoria() == categoria)
+            {
+                candidatos.add(equipo);
+            }
+        }
+
+        // Más victorias en partidos internos primero
+        Collections.sort(candidatos, new Comparator<Equipo>()
+        {
+            @Override
+            public int compare(Equipo a, Equipo b)
+            {
+                return contarVictorias(b) - contarVictorias(a);
+            }
+        });
+
+        List<Equipo> mejores = new ArrayList<Equipo>();
+        for (int i = 0; i < candidatos.size() && i < cantidad; i++)
+        {
+            mejores.add(candidatos.get(i));
+        }
+        return mejores;
+    }
+
+    /**
+     * RF-A-16 - Registrar un invitado
+     *
+     * El administrador registra a un estudiante de la universidad o a una persona externa para que pueda
+     * jugar torneos. El login no se puede repetir. Se le crea de una vez su perfil de jugador.
+     */
+    public Invitado registrarInvitado(Administrador administrador, String login, String password, String nombreInvitado, LocalDate fechaNacimiento, boolean estudiante) throws ReglaDominioException
+    {
+        if (buscarUsuario(login) != null)
+        {
+            throw new AccionNoPermitidaException("RN-52", "Ya existe un usuario con el login " + login);
+        }
+        Invitado invitado = new Invitado(login, password, nombreInvitado, fechaNacimiento, estudiante);
+        invitado.crearPerfilJugador();
+        usuarios.add(invitado);
+        return invitado;
+    }
+
+    /**
+     * RF-A-09 - Aprobar o rechazar cambios de turno
+     *
+     * Dice si el empleado está inscrito (solo, o dentro de una pareja) en algún torneo que no haya finalizado
+     * y que caiga ese día de la semana.
+     *
+     * Reglas: RN-44
+     */
+    private boolean tieneTorneoEseDia(Empleado empleado, DayOfWeek dia)
+    {
+        PerfilJugador perfil = empleado.getPerfilJugador();
+        if (perfil == null)
+        {
+            return false;
+        }
+        for (Torneo torneo : torneos)
+        {
+            if (torneo.getEstado() != EstadoTorneo.FINALIZADO && torneo.getFecha().getDayOfWeek() == dia
+                    && torneo.buscarInscripcionDeJugador(perfil) != null)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * RF-A-13 - Crear un torneo
+     *
+     * Lo que se revisa de cualquier torneo nuevo, sea de conjunto o individual. La fecha del torneo
+     * y el límite preferencial no pueden ser anteriores al día de creación recibido.
+     *
+     * Reglas: RN-40, RN-50, RN-51
+     */
+    private void revisarDatosTorneo(String nombreTorneo, LocalDate fecha, int cupos, LocalDate fechaLimitePreferencial, LocalDate hoy) throws ReglaDominioException
+    {
+        if (buscarTorneo(nombreTorneo) != null)
+        {
+            throw new AccionNoPermitidaException("RN-51", "Ya existe un torneo llamado " + nombreTorneo);
+        }
+        if (cupos < 2)
+        {
+            throw new AccionNoPermitidaException("RN-50", "Un torneo necesita al menos 2 cupos");
+        }
+        if (fecha.isBefore(hoy))
+        {
+            throw new AccionNoPermitidaException("RN-50", "La fecha del torneo ya paso");
+        }
+        if (fechaLimitePreferencial.isBefore(hoy))
+        {
+            throw new AccionNoPermitidaException("RN-40", "La fecha limite de preferenciales ya paso");
+        }
+        if (fechaLimitePreferencial.isAfter(fecha))
+        {
+            throw new AccionNoPermitidaException("RN-40", "La fecha limite de los cupos preferenciales debe ser antes del torneo");
+        }
+    }
+
+    /**
+     * RF-A-13 - Crear un torneo
+     *
+     * Cuántos partidos internos ya jugados ha ganado un equipo. Es el desempeño con el que se escogen los
+     * mejores equipos para los cupos preferenciales.
+     *
+     * Reglas: RN-40
+     */
+    private int contarVictorias(Equipo equipo)
+    {
+        int victorias = 0;
+        for (PartidoInterno partido : partidos)
+        {
+            if (partido.isJugado())
+            {
+                if (partido.getLocal() == equipo && partido.getMarcadorLocal() > partido.getMarcadorVisitante())
+                {
+                    victorias++;
+                }
+                else if (partido.getVisitante() == equipo && partido.getMarcadorVisitante() > partido.getMarcadorLocal())
+                {
+                    victorias++;
+                }
+            }
+        }
+        return victorias;
     }
 }

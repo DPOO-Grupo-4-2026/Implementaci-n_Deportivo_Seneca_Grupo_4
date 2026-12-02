@@ -63,7 +63,8 @@ public class MenuAdministrador
                 "Solicitudes de cambio de turno           (RF-A-09)",
                 "Reporte de ventas por rubro              (RF-A-10)",
                 "Reporte de asistencia de un jugador      (RF-A-11)",
-                "Instalaciones ocupadas                   (RF-A-12)" }, "Cerrar sesion");
+                "Instalaciones ocupadas                   (RF-A-12)",
+                "Torneos internos                         (RF-A-13 a RF-A-16)" }, "Cerrar sesion");
 
             switch (opcion)
             {
@@ -77,6 +78,7 @@ public class MenuAdministrador
                 case 8: reporteDeVentas(); break;
                 case 9: OpcionesComunes.consultarAsistencia(club); break;
                 case 10: instalacionesOcupadas(); break;
+                case 11: OpcionesTorneos.menuAdministrador(club, administrador); break;
                 default: seguir = false;
             }
         }

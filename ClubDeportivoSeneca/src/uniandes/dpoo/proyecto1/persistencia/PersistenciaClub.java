@@ -78,6 +78,7 @@ import uniandes.dpoo.proyecto1.usuarios.Administrador;
 import uniandes.dpoo.proyecto1.usuarios.Empleado;
 import uniandes.dpoo.proyecto1.usuarios.Entrenador;
 import uniandes.dpoo.proyecto1.usuarios.Fisioterapeuta;
+import uniandes.dpoo.proyecto1.usuarios.Invitado;
 import uniandes.dpoo.proyecto1.usuarios.PerfilJugador;
 import uniandes.dpoo.proyecto1.usuarios.Socio;
 import uniandes.dpoo.proyecto1.usuarios.Usuario;
@@ -782,6 +783,14 @@ public class PersistenciaClub
         else if (c[1].equals("Fisioterapeuta"))
         {
             usuario = new Fisioterapeuta(c[2], c[3], c[4], nacimiento);
+        }
+        else if (c[1].equals("Estudiante"))
+        {
+            usuario = new Invitado(c[2], c[3], c[4], nacimiento, true);
+        }
+        else if (c[1].equals("Externo"))
+        {
+            usuario = new Invitado(c[2], c[3], c[4], nacimiento, false);
         }
         else
         {

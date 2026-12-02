@@ -64,7 +64,8 @@ public class MenuSocio
                 "Ver mis convocatorias y asistencias      (RF-S-11)",
                 "Comprar en la tienda                     (RF-S-12)",
                 "Comprar en la cafeteria                  (RF-S-13)",
-                "Ver mis puntos de fidelidad              (RF-S-14)" }, "Cerrar sesion");
+                "Ver mis puntos de fidelidad              (RF-S-14)",
+                "Torneos internos                         (RF-S-15 a RF-S-18)" }, "Cerrar sesion");
 
             switch (opcion)
             {
@@ -82,6 +83,7 @@ public class MenuSocio
                 case 12: OpcionesComunes.comprarEnTienda(club, socio); break;
                 case 13: OpcionesComunes.comprarEnCafeteria(club, socio); break;
                 case 14: verPuntos(); break;
+                case 15: OpcionesTorneos.menuJugador(club, socio); break;
                 default: seguir = false;
             }
         }
