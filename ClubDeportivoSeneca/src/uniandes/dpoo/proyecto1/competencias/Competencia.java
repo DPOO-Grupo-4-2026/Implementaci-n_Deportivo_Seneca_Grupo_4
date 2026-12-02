@@ -86,6 +86,15 @@ public abstract class Competencia
         return partidos;
     }
 
+    /**
+     * El identificador del próximo partido de esta competencia. Antes lo armaba el menú de consola; se pasó
+     * aquí en el Proyecto 3 para que la consola y la interfaz gráfica no repitan la regla.
+     */
+    public String siguienteIdPartido()
+    {
+        return "C-" + (partidos.size() + 1);
+    }
+
     public void agregarPartido(PartidoCompetencia partido)
     {
         partidos.add(partido);

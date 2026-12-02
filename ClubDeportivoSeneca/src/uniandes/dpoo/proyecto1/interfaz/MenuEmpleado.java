@@ -289,7 +289,7 @@ public class MenuEmpleado
         LocalDate fecha = Entrada.fecha("Fecha");
         LocalTime hora = Entrada.hora("Hora de inicio");
         int duracion = Entrada.entero("Duracion en minutos", 30, 240);
-        String id = "S-" + (club.getSesiones().size() + 1);
+        String id = club.siguienteIdSesion();
         SesionEntrenamiento sesion = new SesionEntrenamiento(id, (Entrenador) empleado, instalacion, fecha, hora, duracion);
 
         // Los candidatos a convocar salen del equipo o de la disciplina de la sesión

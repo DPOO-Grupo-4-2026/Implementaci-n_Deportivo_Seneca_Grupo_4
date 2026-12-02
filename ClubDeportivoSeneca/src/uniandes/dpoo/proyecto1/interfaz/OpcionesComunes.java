@@ -105,7 +105,7 @@ public class OpcionesComunes
             return;
         }
         LocalDate fecha = Entrada.fecha("Fecha del partido");
-        String id = "PI-" + (club.getPartidos().size() + 1);
+        String id = club.siguienteIdPartidoInterno();
         try
         {
             PartidoInterno partido = club.programarPartidoInterno(id, local, visitante, fecha);
@@ -220,7 +220,7 @@ public class OpcionesComunes
     {
         UbicacionInventario tienda = buscarUbicacion(club, TipoUbicacion.TIENDA);
         Entrada.subtitulo("Compra en la tienda");
-        VentaTienda venta = new VentaTienda(nuevoIdVenta(club), LocalDateTime.now().withNano(0), comprador);
+        VentaTienda venta = new VentaTienda(club.siguienteIdVenta(), LocalDateTime.now().withNano(0), comprador);
         if (escogerProductos(club, venta, tienda))
         {
             terminarCompra(club, venta, tienda, comprador);
@@ -238,7 +238,7 @@ public class OpcionesComunes
     {
         UbicacionInventario cafeteria = buscarUbicacion(club, TipoUbicacion.CAFETERIA);
         Entrada.subtitulo("Compra en la cafeteria");
-        VentaCafeteria venta = new VentaCafeteria(nuevoIdVenta(club), LocalDateTime.now().withNano(0), comprador);
+        VentaCafeteria venta = new VentaCafeteria(club.siguienteIdVenta(), LocalDateTime.now().withNano(0), comprador);
         if (!escogerProductos(club, venta, cafeteria))
         {
             return;
@@ -259,10 +259,6 @@ public class OpcionesComunes
         terminarCompra(club, venta, cafeteria, comprador);
     }
 
-    private static String nuevoIdVenta(Club club)
-    {
-        return "V-" + (club.getVentas().size() + 1);
-    }
 
     /**
      * Muestra lo que hay en el punto de venta y deja agregar productos hasta que la persona termine.
