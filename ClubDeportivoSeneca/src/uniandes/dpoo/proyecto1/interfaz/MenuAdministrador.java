@@ -337,7 +337,7 @@ public class MenuAdministrador
         String escenario = Entrada.texto("Escenario");
         String fase = Entrada.texto("Fase (por ejemplo Liga, Grupo A, Cuartos de final)");
         LocalDate fecha = Entrada.fecha("Fecha");
-        String id = "C-" + (competencia.getPartidos().size() + 1);
+        String id = competencia.siguienteIdPartido();
         try
         {
             PartidoCompetencia partido = competencia.programarPartido(id, fecha, equipo, rival, escenario, fase);

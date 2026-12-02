@@ -1,8 +1,10 @@
 package uniandes.dpoo.proyecto1.administracion;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import uniandes.dpoo.proyecto1.competencias.Competencia;
@@ -14,7 +16,9 @@ import uniandes.dpoo.proyecto1.entrenamiento.EstadoAsistencia;
 import uniandes.dpoo.proyecto1.entrenamiento.RegistroAsistencia;
 import uniandes.dpoo.proyecto1.entrenamiento.SesionEntrenamiento;
 import uniandes.dpoo.proyecto1.individuales.AjusteRanking;
+import uniandes.dpoo.proyecto1.individuales.DisciplinaIndividual;
 import uniandes.dpoo.proyecto1.individuales.InscripcionDisciplina;
+import uniandes.dpoo.proyecto1.individuales.Reserva;
 import uniandes.dpoo.proyecto1.tienda.PagoMensualidad;
 import uniandes.dpoo.proyecto1.tienda.Venta;
 import uniandes.dpoo.proyecto1.usuarios.PerfilJugador;
@@ -164,5 +168,197 @@ public class GeneradorReportes
     {
         // Los ajustes se guardan en el orden en que se jugaron los partidos
         return new ArrayList<AjusteRanking>(inscripcion.getAjustes());
+    }
+
+    // ------------------------------------------------------------------
+    // Consultas para las gráficas (Proyecto 3)
+    // ------------------------------------------------------------------
+
+    /**
+     * Gráfica de pastel - Resultados de un equipo en la temporada
+     *
+     * Cuenta cuántos partidos ganó, perdió y empató un equipo. El tipo de partido es el filtro: "Todos",
+     * "Internos" o "Competencias". En un partido interno hay que mirar si el equipo jugó de local o de
+     * visitante para saber cuál marcador es el suyo; en uno de competencia el marcador local siempre es el
+     * del club.
+     */
+    public Map<String, Integer> contarResultadosDeEquipo(Equipo equipo, String tipoPartido)
+    {
+        Map<String, Integer> conteo = new LinkedHashMap<String, Integer>();
+        conteo.put("Victorias", 0);
+        conteo.put("Derrotas", 0);
+        conteo.put("Empates", 0);
+
+        if (!tipoPartido.equals("Competencias"))
+        {
+            for (PartidoInterno partido : club.getPartidos())
+            {
+                if (partido.isJugado() && partido.getLocal() == equipo)
+                {
+                    sumarResultado(conteo, partido.getMarcadorLocal(), partido.getMarcadorVisitante());
+                }
+                else if (partido.isJugado() && partido.getVisitante() == equipo)
+                {
+                    sumarResultado(conteo, partido.getMarcadorVisitante(), partido.getMarcadorLocal());
+                }
+            }
+        }
+        if (!tipoPartido.equals("Internos"))
+        {
+            for (Competencia competencia : club.getCompetencias())
+            {
+                for (PartidoCompetencia partido : competencia.getPartidos())
+                {
+                    if (partido.isJugado() && partido.getEquipo() == equipo)
+                    {
+                        sumarResultado(conteo, partido.getMarcadorLocal(), partido.getMarcadorVisitante());
+                    }
+                }
+            }
+        }
+        return conteo;
+    }
+
+    private void sumarResultado(Map<String, Integer> conteo, int nuestro, int rival)
+    {
+        String resultado = "Empates";
+        if (nuestro > rival)
+        {
+            resultado = "Victorias";
+        }
+        else if (nuestro < rival)
+        {
+            resultado = "Derrotas";
+        }
+        conteo.put(resultado, conteo.get(resultado) + 1);
+    }
+
+    /**
+     * Gráfica de barras - Ingresos por rubro sin impuestos
+     *
+     * Igual que el reporte de ventas, pero a cada venta se le quitan los impuestos, porque el IVA y el
+     * impoconsumo no son plata del club. Las mensualidades no tienen impuesto. La gráfica lo llama una vez
+     * por cada uno de los 5 días.
+     */
+    public Map<String, Double> ingresosSinImpuestosPorRubro(LocalDate desde, LocalDate hasta)
+    {
+        Map<String, Double> totales = new LinkedHashMap<String, Double>();
+        totales.put("Tienda", 0.0);
+        totales.put("Cafeteria", 0.0);
+        totales.put("Mensualidades", 0.0);
+        for (Venta venta : club.getVentas())
+        {
+            LocalDate dia = venta.getFecha().toLocalDate();
+            if (venta.isCerrada() && !dia.isBefore(desde) && !dia.isAfter(hasta))
+            {
+                double sinImpuestos = venta.getTotal() - venta.getTotalImpuestos();
+                totales.put(venta.getRubro(), totales.get(venta.getRubro()) + sinImpuestos);
+            }
+        }
+        for (PagoMensualidad pago : club.getPagos())
+        {
+            if (!pago.getFecha().isBefore(desde) && !pago.getFecha().isAfter(hasta))
+            {
+                totales.put("Mensualidades", totales.get("Mensualidades") + pago.getMonto());
+            }
+        }
+        return totales;
+    }
+
+    /**
+     * El día de la última venta registrada, o hoy si no hay ventas. La gráfica de barras lo usa para
+     * arrancar mostrando los últimos 5 días en que hubo movimiento.
+     */
+    public LocalDate fechaUltimaVenta()
+    {
+        LocalDate ultima = null;
+        for (Venta venta : club.getVentas())
+        {
+            LocalDate dia = venta.getFecha().toLocalDate();
+            if (ultima == null || dia.isAfter(ultima))
+            {
+                ultima = dia;
+            }
+        }
+        if (ultima == null)
+        {
+            return LocalDate.now();
+        }
+        return ultima;
+    }
+
+    /**
+     * Gráfica de líneas - Evolución del ranking en un periodo
+     *
+     * Los mismos ajustes de evolucionDeRanking, pero solo los que caen entre las dos fechas del filtro.
+     */
+    public List<AjusteRanking> evolucionDeRanking(InscripcionDisciplina inscripcion, LocalDate desde, LocalDate hasta)
+    {
+        List<AjusteRanking> resultado = new ArrayList<AjusteRanking>();
+        for (AjusteRanking ajuste : inscripcion.getAjustes())
+        {
+            if (!ajuste.getFecha().isBefore(desde) && !ajuste.getFecha().isAfter(hasta))
+            {
+                resultado.add(ajuste);
+            }
+        }
+        return resultado;
+    }
+
+    /**
+     * Gráfica complementaria - Mapa de ocupación de las instalaciones
+     *
+     * Devuelve una tabla de 7 filas (lunes a domingo) y una columna por cada hora en que el club está
+     * abierto. Cada casilla dice cuántas reservas y sesiones de entrenamiento estaban ocupando una
+     * instalación en esa hora, sumando todas las semanas del periodo. Si la disciplina es null se cuentan
+     * todas las reservas y todas las sesiones; si no, solo las de esa disciplina.
+     */
+    public int[][] ocupacionPorDiaYHora(LocalDate desde, LocalDate hasta, DisciplinaIndividual disciplina)
+    {
+        int apertura = club.getHoraApertura().getHour();
+        int horas = club.getHoraCierre().getHour() - apertura;
+        int[][] ocupacion = new int[7][horas];
+
+        for (DisciplinaIndividual cadaUna : club.getDisciplinas())
+        {
+            if (disciplina == null || cadaUna == disciplina)
+            {
+                for (Reserva reserva : cadaUna.getReservas())
+                {
+                    if (!reserva.getFecha().isBefore(desde) && !reserva.getFecha().isAfter(hasta))
+                    {
+                        int dia = reserva.getFecha().getDayOfWeek().getValue() - 1;
+                        sumarHoras(ocupacion[dia], apertura, reserva.getHoraInicio(), reserva.getHoraFin());
+                    }
+                }
+            }
+        }
+        for (SesionEntrenamiento sesion : club.getSesiones())
+        {
+            boolean cuenta = disciplina == null || sesion.getDisciplina() == disciplina;
+            if (cuenta && !sesion.getFecha().isBefore(desde) && !sesion.getFecha().isAfter(hasta))
+            {
+                int dia = sesion.getFecha().getDayOfWeek().getValue() - 1;
+                LocalTime fin = sesion.getHoraInicio().plusMinutes(sesion.getDuracionMinutos());
+                sumarHoras(ocupacion[dia], apertura, sesion.getHoraInicio(), fin);
+            }
+        }
+        return ocupacion;
+    }
+
+    /**
+     * Suma 1 en cada hora del día que se cruza con el intervalo [inicio, fin).
+     */
+    private void sumarHoras(int[] horasDelDia, int apertura, LocalTime inicio, LocalTime fin)
+    {
+        for (int i = 0; i < horasDelDia.length; i++)
+        {
+            LocalTime comienzaHora = LocalTime.of(apertura + i, 0);
+            LocalTime terminaHora = comienzaHora.plusHours(1);
+            if (inicio.isBefore(terminaHora) && fin.isAfter(comienzaHora))
+            {
+                horasDelDia[i]++;
+            }
+        }
     }
 }

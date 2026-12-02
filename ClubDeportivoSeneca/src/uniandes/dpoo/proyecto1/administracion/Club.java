@@ -296,6 +296,53 @@ public class Club
     }
 
     // ------------------------------------------------------------------
+    // Identificadores nuevos
+    // ------------------------------------------------------------------
+    // En el Proyecto 2 los menús de consola armaban estos identificadores. Se pasaron al club en el
+    // Proyecto 3 para que la consola y la interfaz gráfica los saquen del mismo lugar y no se repita la regla.
+
+    public String siguienteIdVenta()
+    {
+        return "V-" + (ventas.size() + 1);
+    }
+
+    public String siguienteIdSesion()
+    {
+        return "S-" + (sesiones.size() + 1);
+    }
+
+    public String siguienteIdPartidoInterno()
+    {
+        return "PI-" + (partidos.size() + 1);
+    }
+
+    public String siguienteIdReserva()
+    {
+        int total = 0;
+        for (DisciplinaIndividual disciplina : disciplinas)
+        {
+            total = total + disciplina.getReservas().size();
+        }
+        return "R-" + (total + 1);
+    }
+
+    public String siguienteIdPractica()
+    {
+        int total = 0;
+        for (DisciplinaIndividual disciplina : disciplinas)
+        {
+            for (Reserva reserva : disciplina.getReservas())
+            {
+                if (reserva.getPartido() != null)
+                {
+                    total++;
+                }
+            }
+        }
+        return "PP-" + (total + 1);
+    }
+
+    // ------------------------------------------------------------------
     // Lógica del dominio
     // ------------------------------------------------------------------
 

@@ -359,7 +359,7 @@ public class MenuSocio
             jugadores = 4;
         }
 
-        String id = "R-" + (contarReservas() + 1);
+        String id = club.siguienteIdReserva();
         try
         {
             disciplina.reservar(id, socio, instalacion, fecha, inicio, fin, modalidad, jugadores);
@@ -372,15 +372,6 @@ public class MenuSocio
         Entrada.pausa();
     }
 
-    private int contarReservas()
-    {
-        int total = 0;
-        for (DisciplinaIndividual disciplina : club.getDisciplinas())
-        {
-            total = total + disciplina.getReservas().size();
-        }
-        return total;
-    }
 
     /**
      * RF-S-09 - Programar un partido de práctica
@@ -456,7 +447,7 @@ public class MenuSocio
             participantes.add(rival2);
         }
 
-        String id = "PP-" + (contarPracticas() + 1);
+        String id = club.siguienteIdPractica();
         try
         {
             PartidoPractica partido = disciplina.programarPartidoPractica(id, reserva, participantes);
@@ -493,21 +484,6 @@ public class MenuSocio
         return opciones.get(posicion);
     }
 
-    private int contarPracticas()
-    {
-        int total = 0;
-        for (DisciplinaIndividual disciplina : club.getDisciplinas())
-        {
-            for (Reserva reserva : disciplina.getReservas())
-            {
-                if (reserva.getPartido() != null)
-                {
-                    total++;
-                }
-            }
-        }
-        return total;
-    }
 
     /**
      * RF-S-10 - Consultar mi ranking
