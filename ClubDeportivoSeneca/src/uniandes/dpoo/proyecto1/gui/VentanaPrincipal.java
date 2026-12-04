@@ -14,6 +14,7 @@ import uniandes.dpoo.proyecto1.gui.administrador.PanelAdministrador;
 import uniandes.dpoo.proyecto1.gui.empleado.PanelEmpleado;
 import uniandes.dpoo.proyecto1.gui.socio.PanelSocio;
 import uniandes.dpoo.proyecto1.persistencia.PersistenciaClub;
+import uniandes.dpoo.proyecto1.persistencia.PersistenciaTorneos;
 import uniandes.dpoo.proyecto1.usuarios.Administrador;
 import uniandes.dpoo.proyecto1.usuarios.Empleado;
 import uniandes.dpoo.proyecto1.usuarios.Socio;
@@ -33,12 +34,14 @@ public class VentanaPrincipal extends JFrame
     private static final File ARCHIVO = new File("datos/club.txt");
     private static final File ARCHIVO_EJEMPLO = new File("datos/club_ejemplo.txt");
     private static final File ARCHIVO_PRUEBAS = new File("datos/club_pruebas.txt");
+    private static final File ARCHIVO_TORNEOS = new File("datos/torneos.txt");
 
     private static final String TARJETA_LOGIN = "LOGIN";
     private static final String TARJETA_ROL = "ROL";
 
     private Club club;
     private PersistenciaClub persistencia;
+    private PersistenciaTorneos persistenciaTorneos = new PersistenciaTorneos();
 
     private CardLayout tarjetas;
     private JPanel contenido;
@@ -76,15 +79,26 @@ public class VentanaPrincipal extends JFrame
     public static void main(String[] args)
     {
         PersistenciaClub persistencia = new PersistenciaClub();
+        PersistenciaTorneos persistenciaTorneos = new PersistenciaTorneos();
+
         File archivo = ARCHIVO;
+
         if (!archivo.exists())
         {
             archivo = ARCHIVO_EJEMPLO;
         }
+
         try
         {
             Club club = persistencia.cargar(archivo);
+
+            if (ARCHIVO_TORNEOS.exists())
+            {
+                persistenciaTorneos.cargar(club, ARCHIVO_TORNEOS);
+            }
+
             VentanaPrincipal ventana = new VentanaPrincipal(club, persistencia);
+            ventana.persistenciaTorneos = persistenciaTorneos;
             ventana.setVisible(true);
         }
         catch (IOException e)
@@ -148,10 +162,12 @@ public class VentanaPrincipal extends JFrame
         try
         {
             persistencia.guardar(club, ARCHIVO);
+
+            persistenciaTorneos.guardar(club, ARCHIVO_TORNEOS);
         }
         catch (IOException e)
         {
-            Dialogos.error(this, "No se pudo guardar el club: " + e.getMessage());
+            Dialogos.error(this, "No se pudieron guardar los datos: " + e.getMessage());
         }
     }
 
@@ -162,18 +178,23 @@ public class VentanaPrincipal extends JFrame
     public void reiniciar(boolean conDatosDePrueba)
     {
         File archivo = ARCHIVO_EJEMPLO;
+
         if (conDatosDePrueba)
         {
             archivo = ARCHIVO_PRUEBAS;
         }
+
         if (!Dialogos.confirmar(this, "Se pierde lo que se ha hecho y se carga " + archivo.getPath() + ". ¿Seguro?"))
         {
             return;
         }
+
         try
         {
             club = persistencia.cargar(archivo);
+
             guardarClub();
+
             JOptionPane.showMessageDialog(this, "Se cargó " + archivo.getPath() + ".");
         }
         catch (IOException e)

@@ -31,6 +31,14 @@ import uniandes.dpoo.proyecto1.individuales.Reserva;
 import uniandes.dpoo.proyecto1.tienda.MovimientoPuntos;
 import uniandes.dpoo.proyecto1.usuarios.PerfilJugador;
 import uniandes.dpoo.proyecto1.usuarios.Socio;
+import uniandes.dpoo.proyecto1.tienda.BonoDescuento;
+import uniandes.dpoo.proyecto1.torneos.EstadoTorneo;
+import uniandes.dpoo.proyecto1.torneos.InscripcionTorneo;
+import uniandes.dpoo.proyecto1.torneos.Pareja;
+import uniandes.dpoo.proyecto1.torneos.Torneo;
+import uniandes.dpoo.proyecto1.torneos.TorneoConjunto;
+import uniandes.dpoo.proyecto1.torneos.TorneoIndividual;
+import uniandes.dpoo.proyecto1.usuarios.Usuario;
 
 /**
  * La pantalla del socio: inscribirse en equipos y disciplinas, ver sus partidos, estadísticas y sanciones,
@@ -65,6 +73,12 @@ public class PanelSocio extends PanelRol
         agregarOpcion("Gráfica de mi ranking", "GRAFICA_RANKING");
         agregarSeccion("Entrenamientos");
         agregarOpcion("Convocatorias y asistencias (RF-S-11)", "CONVOCATORIAS");
+        agregarSeccion("Torneos internos");
+        agregarOpcion("Ver torneos (RF-S-17)", "VER_TORNEOS");
+        agregarOpcion("Ver historial de un torneo (RF-S-17)", "HISTORIAL_TORNEO");
+        agregarOpcion("Inscribirme en un torneo (RF-S-15)", "INSCRIBIR_TORNEO");
+        agregarOpcion("Retirarme de un torneo (RF-S-16)", "RETIRAR_TORNEO");
+        agregarOpcion("Mis bonos de descuento (RF-S-18)", "BONOS_TORNEO");
         agregarSeccion("Tienda y cafetería");
         agregarOpcion("Comprar en la tienda (RF-S-12)", "TIENDA");
         agregarOpcion("Comprar en la cafetería (RF-S-13)", "CAFETERIA");
@@ -91,6 +105,11 @@ public class PanelSocio extends PanelRol
             case "RANKING": verRanking(); break;
             case "GRAFICA_RANKING": verGraficaRanking(); break;
             case "CONVOCATORIAS": verConvocatorias(); break;
+            case "VER_TORNEOS": verTorneos(); break;
+            case "HISTORIAL_TORNEO": verHistorialTorneo(); break;
+            case "INSCRIBIR_TORNEO": inscribirseEnTorneo(); break;
+            case "RETIRAR_TORNEO": retirarseDeTorneo(); break;
+            case "BONOS_TORNEO": verBonosTorneo(); break;
             case "TIENDA": comunes.comprarEnTienda(socio); break;
             case "CAFETERIA": comunes.comprarEnCafeteria(socio); break;
             case "PUNTOS": verPuntos(); break;
@@ -629,4 +648,271 @@ public class PanelSocio extends PanelRol
                     + movimiento.getVenta().getId());
         }
     }
+
+/**
+ * RF-S-17 - Consultar los torneos del club.
+ */
+private void verTorneos()
+{
+    resultado.titulo("Torneos del club");
+
+    if (club.getTorneos().isEmpty())
+    {
+        resultado.linea("Todavía no hay torneos registrados.");
+        return;
+    }
+
+    for (Torneo torneo : club.getTorneos())
+    {
+        resultado.linea(torneo.getNombre() + " | " + torneo.getFecha()
+                + " | " + Formato.bonito(torneo.getEstado())
+                + " | Inscripciones: " + torneo.getInscripciones().size());
+    }
+}
+
+/**
+ * Permite escoger un torneo según su estado.
+ */
+private Torneo escogerTorneo(EstadoTorneo estado, String pregunta)
+{
+    List<Torneo> opciones = new ArrayList<Torneo>();
+    List<String> nombres = new ArrayList<String>();
+
+    for (Torneo torneo : club.getTorneos())
+    {
+        if (estado == null || torneo.getEstado() == estado)
+        {
+            opciones.add(torneo);
+            nombres.add(torneo.getNombre() + " | " + torneo.getFecha()
+                    + " | " + Formato.bonito(torneo.getEstado()));
+        }
+    }
+
+    int posicion = Dialogos.escoger(this, pregunta, nombres);
+
+    if (posicion < 0)
+    {
+        return null;
+    }
+
+    return opciones.get(posicion);
+}
+
+/**
+ * RF-S-17 - Consultar el historial de un torneo.
+ */
+private void verHistorialTorneo()
+{
+    resultado.titulo("Historial de torneos");
+
+    Torneo torneo = escogerTorneo(null, "¿Qué torneo desea consultar?");
+
+    if (torneo == null)
+    {
+        return;
+    }
+
+    resultado.subtitulo(torneo.getNombre());
+    resultado.linea("Fecha: " + torneo.getFecha());
+    resultado.linea("Estado: " + Formato.bonito(torneo.getEstado()));
+    resultado.linea("Cupos preferenciales: "
+            + torneo.contarCuposPreferenciales());
+    resultado.linea("Total recaudado: "
+            + Formato.pesos(torneo.calcularTotalRecaudado()));
+
+    resultado.subtitulo("Participantes");
+
+    if (torneo.getInscripciones().isEmpty())
+    {
+        resultado.linea("Todavía no hay participantes inscritos.");
+    }
+
+    for (InscripcionTorneo inscripcion : torneo.getInscripciones())
+    {
+        String texto = inscripcion.getParticipante().getNombre()
+                + " | Inscrito el " + inscripcion.getFecha();
+
+        if (inscripcion.isPreferencial())
+        {
+            texto += " | Cupo preferencial";
+        }
+
+        resultado.linea(texto);
+    }
+
+    if (torneo.getCampeon() != null)
+    {
+        resultado.exito("Campeón: " + torneo.getCampeon().getNombre());
+        resultado.linea(torneo.getDescripcionPremio());
+    }
+}
+
+/**
+ * RF-S-15 - Inscribirse en un torneo.
+ */
+private void inscribirseEnTorneo()
+{
+    resultado.titulo("Inscribirme en un torneo");
+
+    PerfilJugador perfil = perfil();
+
+    if (perfil == null)
+    {
+        return;
+    }
+
+    Torneo torneo = escogerTorneo(
+            EstadoTorneo.INSCRIPCIONES,
+            "¿En qué torneo desea inscribirse?");
+
+    if (torneo == null)
+    {
+        return;
+    }
+
+    try
+    {
+        InscripcionTorneo inscripcion;
+
+        if (torneo instanceof TorneoConjunto)
+        {
+            List<Equipo> equipos = new ArrayList<Equipo>();
+            List<String> nombres = new ArrayList<String>();
+
+            for (InscripcionEquipo equipoInscrito : perfil.consultarEquipos())
+            {
+                equipos.add(equipoInscrito.getEquipo());
+                nombres.add(equipoInscrito.getEquipo().getNombre());
+            }
+
+            int posicion = Dialogos.escoger(
+                    this, "¿Qué equipo desea inscribir?", nombres);
+
+            if (posicion < 0)
+            {
+                return;
+            }
+
+            inscripcion = ((TorneoConjunto) torneo).inscribirEquipo(
+                    equipos.get(posicion), perfil, LocalDate.now());
+        }
+        else
+        {
+            TorneoIndividual individual = (TorneoIndividual) torneo;
+
+            if (individual.getModalidad() == Modalidad.DOBLES)
+            {
+                String login = Dialogos.texto(
+                        this, "Ingrese el login de su pareja");
+
+                if (login == null)
+                {
+                    return;
+                }
+
+                Usuario companero = club.buscarUsuario(login);
+
+                if (companero == null
+                        || companero.getPerfilJugador() == null)
+                {
+                    resultado.aviso("No existe un jugador con ese login o no tiene perfil de jugador.");
+                    return;
+                }
+
+                Pareja pareja = new Pareja(
+                        perfil, companero.getPerfilJugador());
+
+                inscripcion = individual.inscribirPareja(
+                        pareja, LocalDate.now());
+            }
+            else
+            {
+                inscripcion = individual.inscribirJugador(
+                        perfil, LocalDate.now());
+            }
+        }
+
+        resultado.exito("Quedó inscrito en " + torneo.getNombre() + ".");
+
+        if (inscripcion.isPreferencial())
+        {
+            resultado.linea("Obtuvo un cupo preferencial.");
+        }
+
+        if (inscripcion.getMontoPagado() > 0)
+        {
+            resultado.linea("Valor de inscripción: "
+                    + Formato.pesos(inscripcion.getMontoPagado()));
+        }
+        else
+        {
+            resultado.linea("La inscripción no tiene costo.");
+        }
+    }
+    catch (ReglaDominioException e)
+    {
+        resultado.rechazo(e);
+    }
+}
+
+/**
+ * RF-S-16 - Retirarse de un torneo.
+ */
+private void retirarseDeTorneo()
+{
+    resultado.titulo("Retirarme de un torneo");
+
+    PerfilJugador perfil = perfil();
+
+    if (perfil == null)
+    {
+        return;
+    }
+
+    Torneo torneo = escogerTorneo(
+            EstadoTorneo.INSCRIPCIONES,
+            "¿De qué torneo desea retirarse?");
+
+    if (torneo == null)
+    {
+        return;
+    }
+
+    try
+    {
+        torneo.retirar(perfil);
+        resultado.exito("Se retiró del torneo "
+                + torneo.getNombre() + ". El cupo quedó libre.");
+    }
+    catch (ReglaDominioException e)
+    {
+        resultado.rechazo(e);
+    }
+}
+
+/**
+ * RF-S-18 - Consultar los bonos de descuento.
+ */
+private void verBonosTorneo()
+{
+    resultado.titulo("Mis bonos de descuento");
+
+    List<BonoDescuento> bonos = socio.consultarBonosDisponibles();
+
+    if (bonos.isEmpty())
+    {
+        resultado.linea("No tiene bonos disponibles.");
+        return;
+    }
+
+    for (BonoDescuento bono : bonos)
+    {
+        resultado.linea(bono.getCodigo() + " | "
+                + Math.round(bono.getPorcentaje() * 100) + "% | Ganado en "
+                + bono.getNombreTorneo());
+    }
+
+    resultado.linea("Los bonos se utilizan al pagar en la tienda o cafetería.");
+}
+
 }

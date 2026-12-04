@@ -37,6 +37,18 @@ import uniandes.dpoo.proyecto1.tienda.UbicacionInventario;
 import uniandes.dpoo.proyecto1.usuarios.Administrador;
 import uniandes.dpoo.proyecto1.usuarios.PerfilJugador;
 import uniandes.dpoo.proyecto1.usuarios.Usuario;
+import uniandes.dpoo.proyecto1.individuales.Modalidad;
+import uniandes.dpoo.proyecto1.individuales.Nivel;
+import uniandes.dpoo.proyecto1.torneos.Encuentro;
+import uniandes.dpoo.proyecto1.torneos.EstadoTorneo;
+import uniandes.dpoo.proyecto1.torneos.InscripcionTorneo;
+import uniandes.dpoo.proyecto1.torneos.Participante;
+import uniandes.dpoo.proyecto1.torneos.Premiacion;
+import uniandes.dpoo.proyecto1.torneos.PremiacionCompetitiva;
+import uniandes.dpoo.proyecto1.torneos.PremiacionRecreativa;
+import uniandes.dpoo.proyecto1.torneos.Torneo;
+import uniandes.dpoo.proyecto1.torneos.TorneoConjunto;
+import uniandes.dpoo.proyecto1.torneos.TorneoIndividual;
 
 /**
  * La pantalla del administrador: equipos, jugadores y competencias, inventario y sugerencias, turnos del
@@ -70,6 +82,13 @@ public class PanelAdministrador extends PanelRol
         agregarOpcion("Inscribir equipo con nómina", "INSCRIBIR_COMPETENCIA");
         agregarOpcion("Programar partido de competencia", "PARTIDO_COMPETENCIA");
         agregarOpcion("Registrar resultado de competencia", "RESULTADO_COMPETENCIA");
+        agregarSeccion("Torneos internos (RF-A-13 a RF-A-16)");
+        agregarOpcion("Ver torneos", "VER_TORNEOS");
+        agregarOpcion("Ver historial de torneos", "HISTORIAL_TORNEOS");
+        agregarOpcion("Crear un torneo", "CREAR_TORNEO");
+        agregarOpcion("Iniciar un torneo", "INICIAR_TORNEO");
+        agregarOpcion("Registrar resultado de encuentro", "RESULTADO_TORNEO");
+        agregarOpcion("Registrar un invitado", "REGISTRAR_INVITADO");
         agregarSeccion("Partidos internos (RF-A-07)");
         agregarOpcion("Programar un partido interno", "PROGRAMAR_INTERNO");
         agregarOpcion("Historial de un equipo", "HISTORIAL");
@@ -116,6 +135,12 @@ public class PanelAdministrador extends PanelRol
             case "VENTAS": reporteDeVentas(); break;
             case "ASISTENCIA": comunes.consultarAsistencia(); break;
             case "INSTALACIONES": instalacionesOcupadas(); break;
+            case "VER_TORNEOS": verTorneos(); break;
+            case "HISTORIAL_TORNEOS": verHistorialTorneos(); break;
+            case "CREAR_TORNEO": crearTorneo(); break;
+            case "INICIAR_TORNEO": iniciarTorneo(); break;
+            case "RESULTADO_TORNEO": registrarResultadoTorneo(); break;
+            case "REGISTRAR_INVITADO": registrarInvitado(); break;
         }
     }
 
@@ -440,6 +465,473 @@ public class PanelAdministrador extends PanelRol
             resultado.rechazo(e);
         }
     }
+    
+
+    // ------------------------------------------------------------------
+    // Torneos internos
+    // ------------------------------------------------------------------
+
+    /**
+     * Describe un torneo para mostrarlo en las listas de la interfaz.
+     */
+    private String describirTorneo(Torneo torneo)
+    {
+        return torneo.getNombre() + " - " + torneo.getPremiacion().getTipo()
+                + " - " + torneo.describirCategoria()
+                + " - " + torneo.getFecha()
+                + " - " + torneo.getEstado()
+                + " (" + torneo.getInscripciones().size() + "/" + torneo.getCupos() + ")";
+    }
+
+    private Torneo escogerTorneo(String pregunta, EstadoTorneo estado)
+    {
+        List<Torneo> torneos = new ArrayList<Torneo>();
+        List<String> nombres = new ArrayList<String>();
+
+        for (Torneo torneo : club.getTorneos())
+        {
+            if (estado == null || torneo.getEstado() == estado)
+            {
+                torneos.add(torneo);
+                nombres.add(describirTorneo(torneo));
+            }
+        }
+
+        int posicion = Dialogos.escoger(this, pregunta, nombres);
+
+        if (posicion < 0)
+        {
+            return null;
+        }
+
+        return torneos.get(posicion);
+    }
+
+    /**
+     * RF-S-17 - Consultar todos los torneos.
+     */
+    private void verTorneos()
+    {
+        resultado.titulo("Torneos del club");
+
+        if (club.getTorneos().isEmpty())
+        {
+            resultado.linea("Todavía no hay torneos registrados.");
+            return;
+        }
+
+        for (Torneo torneo : club.getTorneos())
+        {
+            resultado.linea(describirTorneo(torneo));
+        }
+    }
+
+    /**
+     * RF-S-17 - Consultar el historial de un torneo.
+     */
+    private void verHistorialTorneos()
+    {
+        Torneo torneo = escogerTorneo("¿De qué torneo quiere ver el historial?", null);
+
+        if (torneo == null)
+        {
+            return;
+        }
+
+        resultado.titulo("Historial: " + torneo.getNombre());
+        resultado.linea(describirTorneo(torneo));
+        resultado.linea("Cupos preferenciales: " + torneo.contarCuposPreferenciales());
+        resultado.linea("Recaudado: " + Formato.pesos(torneo.calcularTotalRecaudado()));
+
+        resultado.subtitulo("Participantes");
+
+        if (torneo.getInscripciones().isEmpty())
+        {
+            resultado.linea("Todavía no hay participantes inscritos.");
+        }
+
+        for (InscripcionTorneo inscripcion : torneo.getInscripciones())
+        {
+            String texto = inscripcion.getParticipante().getNombre()
+                    + " - inscrito el " + inscripcion.getFecha();
+
+            if (inscripcion.isPreferencial())
+            {
+                texto += " (cupo preferencial)";
+            }
+
+            resultado.linea(texto);
+        }
+
+        for (int ronda = 1; ronda <= torneo.getCuadro().getRondaActual(); ronda++)
+        {
+            resultado.subtitulo("Ronda " + ronda);
+
+            for (Encuentro encuentro : torneo.getCuadro().consultarEncuentros(ronda))
+            {
+                resultado.linea(describirEncuentro(encuentro));
+            }
+        }
+
+        if (torneo.getCampeon() != null)
+        {
+            resultado.exito("Campeón: " + torneo.getCampeon().getNombre());
+            resultado.linea(torneo.getDescripcionPremio());
+        }
+    }
+
+    /**
+     * Describe un encuentro del cuadro de eliminación.
+     */
+    private String describirEncuentro(Encuentro encuentro)
+    {
+        String nombre1 = encuentro.getParticipante1().getNombre();
+
+        if (encuentro.esPaseDirecto())
+        {
+            return nombre1 + " pasa directamente a la siguiente ronda.";
+        }
+
+        String texto = nombre1 + " vs " + encuentro.getParticipante2().getNombre();
+
+        if (encuentro.estaJugado())
+        {
+            texto += " - Ganador: " + encuentro.getGanador().getNombre();
+        }
+        else
+        {
+            texto += " (pendiente)";
+        }
+
+        return texto;
+    }
+
+    /**
+     * RF-A-13 - Crear un torneo de conjunto o individual.
+     */
+    private void crearTorneo()
+    {
+        resultado.titulo("Crear un torneo");
+
+        int tipo = Dialogos.escogerBoton(this, "¿Qué tipo de torneo desea crear?",
+                new String[] { "De conjunto", "Individual", "Cancelar" });
+
+        if (tipo < 0 || tipo == 2)
+        {
+            return;
+        }
+
+        int clase = Dialogos.escogerBoton(this, "¿Qué tipo de premiación tendrá?",
+                new String[] { "Recreativo", "Competitivo", "Cancelar" });
+
+        if (clase < 0 || clase == 2)
+        {
+            return;
+        }
+
+        String nombre = Dialogos.texto(this, "Nombre del torneo");
+
+        if (nombre == null || nombre.trim().isEmpty() || nombre.contains(";"))
+        {
+            Dialogos.error(this, "El nombre no puede estar vacío ni contener punto y coma.");
+            return;
+        }
+
+        LocalDate fecha = Dialogos.fecha(this, "Fecha del torneo");
+
+        if (fecha == null)
+        {
+            return;
+        }
+
+        Integer cupos = Dialogos.entero(this, "Cantidad de cupos", 2, 128);
+
+        if (cupos == null)
+        {
+            return;
+        }
+
+        LocalDate fechaLimite = Dialogos.fecha(this, "Fecha límite de los cupos preferenciales");
+
+        if (fechaLimite == null)
+        {
+            return;
+        }
+
+        Premiacion premiacion;
+
+        if (clase == 0)
+        {
+            Integer porcentaje = Dialogos.entero(this, "Porcentaje del bono de descuento", 1, 100);
+
+            if (porcentaje == null)
+            {
+                return;
+            }
+
+            premiacion = new PremiacionRecreativa(porcentaje / 100.0);
+        }
+        else
+        {
+            Integer tarifa = Dialogos.entero(this, "Tarifa de inscripción en pesos", 1, 10000000);
+
+            if (tarifa == null)
+            {
+                return;
+            }
+
+            premiacion = new PremiacionCompetitiva(tarifa);
+        }
+
+        try
+        {
+            Torneo torneo;
+
+            if (tipo == 0)
+            {
+                List<String> deportes = new ArrayList<String>();
+
+                for (DeporteConjunto deporte : club.getDeportes())
+                {
+                    deportes.add(deporte.getNombre());
+                }
+
+                int posDeporte = Dialogos.escoger(this, "Seleccione el deporte", deportes);
+
+                if (posDeporte < 0)
+                {
+                    return;
+                }
+
+                List<String> categorias = new ArrayList<String>();
+
+                for (Categoria categoria : club.getCategorias())
+                {
+                    categorias.add(categoria.getNombre());
+                }
+
+                int posCategoria = Dialogos.escoger(this, "Seleccione la categoría", categorias);
+
+                if (posCategoria < 0)
+                {
+                    return;
+                }
+
+                torneo = club.crearTorneoConjunto(administrador, nombre, fecha, cupos,
+                        fechaLimite, premiacion,
+                        club.getDeportes().get(posDeporte),
+                        club.getCategorias().get(posCategoria),
+                        LocalDate.now());
+            }
+            else
+            {
+                List<String> disciplinas = new ArrayList<String>();
+
+                for (DisciplinaIndividual disciplina : club.getDisciplinas())
+                {
+                    disciplinas.add(disciplina.getNombre());
+                }
+
+                int posDisciplina = Dialogos.escoger(this, "Seleccione la disciplina", disciplinas);
+
+                if (posDisciplina < 0)
+                {
+                    return;
+                }
+
+                List<String> niveles = new ArrayList<String>();
+
+                for (Nivel nivel : Nivel.values())
+                {
+                    niveles.add(nivel.toString());
+                }
+
+                int posNivel = Dialogos.escoger(this, "Seleccione el nivel", niveles);
+
+                if (posNivel < 0)
+                {
+                    return;
+                }
+
+                List<String> modalidades = new ArrayList<String>();
+
+                for (Modalidad modalidad : Modalidad.values())
+                {
+                    modalidades.add(modalidad.toString());
+                }
+
+                int posModalidad = Dialogos.escoger(this, "Seleccione la modalidad", modalidades);
+
+                if (posModalidad < 0)
+                {
+                    return;
+                }
+
+                torneo = club.crearTorneoIndividual(administrador, nombre, fecha, cupos,
+                        fechaLimite, premiacion,
+                        club.getDisciplinas().get(posDisciplina),
+                        Nivel.values()[posNivel],
+                        Modalidad.values()[posModalidad],
+                        LocalDate.now());
+            }
+
+            resultado.exito("Torneo creado correctamente.");
+            resultado.linea(describirTorneo(torneo));
+            resultado.linea("Cupos preferenciales: " + torneo.contarCuposPreferenciales());
+        }
+        catch (ReglaDominioException e)
+        {
+            resultado.rechazo(e);
+        }
+    }
+
+    /**
+     * RF-A-14 - Iniciar un torneo.
+     */
+    private void iniciarTorneo()
+    {
+        Torneo torneo = escogerTorneo("¿Qué torneo desea iniciar?", EstadoTorneo.INSCRIPCIONES);
+
+        if (torneo == null)
+        {
+            return;
+        }
+
+        try
+        {
+            torneo.iniciar(LocalDate.now());
+
+            resultado.exito("El torneo " + torneo.getNombre() + " comenzó.");
+
+            int ronda = torneo.getCuadro().getRondaActual();
+
+            resultado.subtitulo("Ronda " + ronda);
+
+            for (Encuentro encuentro : torneo.getCuadro().consultarEncuentros(ronda))
+            {
+                resultado.linea(describirEncuentro(encuentro));
+            }
+        }
+        catch (ReglaDominioException e)
+        {
+            resultado.rechazo(e);
+        }
+    }
+
+    /**
+     * RF-A-15 - Registrar el ganador de un encuentro.
+     */
+    private void registrarResultadoTorneo()
+    {
+        Torneo torneo = escogerTorneo("¿De qué torneo va a registrar el resultado?", EstadoTorneo.EN_CURSO);
+
+        if (torneo == null)
+        {
+            return;
+        }
+
+        int ronda = torneo.getCuadro().getRondaActual();
+
+        List<Encuentro> pendientes = new ArrayList<Encuentro>();
+        List<String> nombres = new ArrayList<String>();
+
+        for (Encuentro encuentro : torneo.getCuadro().consultarEncuentros(ronda))
+        {
+            if (!encuentro.estaJugado() && !encuentro.esPaseDirecto())
+            {
+                pendientes.add(encuentro);
+                nombres.add(describirEncuentro(encuentro));
+            }
+        }
+
+        int posicion = Dialogos.escoger(this, "Encuentros pendientes de la ronda " + ronda, nombres);
+
+        if (posicion < 0)
+        {
+            return;
+        }
+
+        Encuentro encuentro = pendientes.get(posicion);
+
+        int ganadorElegido = Dialogos.escogerBoton(this, "¿Quién ganó el encuentro?",
+                new String[] {
+                    encuentro.getParticipante1().getNombre(),
+                    encuentro.getParticipante2().getNombre()
+                });
+
+        if (ganadorElegido < 0 || ganadorElegido > 1)
+        {
+            return;
+        }
+
+        Participante ganador = encuentro.getParticipante1();
+
+        if (ganadorElegido == 1)
+        {
+            ganador = encuentro.getParticipante2();
+        }
+
+        try
+        {
+            torneo.registrarResultado(encuentro, ganador);
+
+            resultado.exito("Resultado registrado. Ganador: " + ganador.getNombre());
+
+            if (torneo.getEstado() == EstadoTorneo.FINALIZADO)
+            {
+                resultado.exito("¡Campeón del torneo: " + torneo.getCampeon().getNombre() + "!");
+                resultado.linea(torneo.getDescripcionPremio());
+            }
+            else
+            {
+                resultado.linea("Ronda actual: " + torneo.getCuadro().getRondaActual());
+            }
+        }
+        catch (ReglaDominioException e)
+        {
+            resultado.rechazo(e);
+        }
+    }
+
+    /**
+     * RF-A-16 - Registrar un estudiante o una persona externa.
+     */
+    private void registrarInvitado()
+    {
+        resultado.titulo("Registrar un invitado");
+
+        String login = Dialogos.texto(this, "Login");
+        String clave = Dialogos.texto(this, "Contraseña");
+        String nombre = Dialogos.texto(this, "Nombre completo");
+
+        if (login == null || clave == null || nombre == null
+                || login.isEmpty() || clave.isEmpty() || nombre.isEmpty()
+                || login.contains(";") || nombre.contains(";"))
+        {
+            Dialogos.error(this, "El login, la contraseña y el nombre son obligatorios. El login y el nombre no pueden contener punto y coma.");
+            return;
+        }
+
+        LocalDate nacimiento = Dialogos.fecha(this, "Fecha de nacimiento");
+
+        if (nacimiento == null)
+        {
+            return;
+        }
+
+        boolean estudiante = Dialogos.confirmar(this, "¿Es estudiante de la universidad?");
+
+        try
+        {
+            club.registrarInvitado(administrador, login, clave, nombre, nacimiento, estudiante);
+            resultado.exito("El invitado " + nombre + " fue registrado correctamente.");
+        }
+        catch (ReglaDominioException e)
+        {
+            resultado.rechazo(e);
+        }
+    }
+
 
     // ------------------------------------------------------------------
     // Inventario y sugerencias
