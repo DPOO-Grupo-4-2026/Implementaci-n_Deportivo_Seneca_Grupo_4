@@ -1,0 +1,3 @@
+# Torneos del Club Deportivo Seneca. Se carga despues de club.txt.
+# TORNEOS
+# BONOS

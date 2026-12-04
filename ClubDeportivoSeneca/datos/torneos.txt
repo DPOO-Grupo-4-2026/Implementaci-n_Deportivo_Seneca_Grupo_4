@@ -1,5 +1,0 @@
-# Torneos del Club Deportivo Seneca. Se carga despues de club.txt.
-# TORNEOS
-TORNEO;Individual;Torneo individual 1;2026-12-06;20;2026-12-05;INSCRIPCIONES;Recreativo;0.1;Tenis;PRINCIPIANTE;SENCILLOS
-PREFERENTE;Torneo individual 1;JUGADOR;valentina
-# BONOS
