@@ -1,71 +1,65 @@
-# CLUB DEPORTIVO SÉNECA - GRUPO 4
+# CLUB DEPORTIVO SÉNECA - PROYECTO 2
 
-Proyectos 1, 2 y 3 de DPOO (ISIS 1226) sobre el caso del Club Deportivo Séneca. Todo el código está en el proyecto de Eclipse `ClubDeportivoSeneca`. Los documentos de cada entrega están en `Documentos/P1` y `Documentos/P2`.
+## IMPORTAR Y EJECUTAR EN ECLIPSE
 
-## CÓMO CORRERLO
+1. Descomprimir la entrega conservando `Proyecto 2/Entrega única/`.
+2. En Eclipse: **File > Import > General > Existing Projects into Workspace**. Seleccionar `ClubDeportivoSeneca`, que contiene `.project` y `.classpath`.
+3. Requiere JDK 17 o superior.
+4. La carpeta `test` usa **JUnit 5**. Si Eclipse no resuelve su contenedor: Project > Properties > Java Build Path > Libraries > Add Library > JUnit > JUnit 5.
+5. Ejecutar una clase principal con **Run As > Java Application**. En Run Configurations > Arguments > Working directory, usar la carpeta `ClubDeportivoSeneca`.
 
-1. En Eclipse: File > Import > General > Existing Projects into Workspace, y escoger la carpeta `ClubDeportivoSeneca`.
-2. Interfaz gráfica (P3): clic derecho en `gui/VentanaPrincipal.java` > Run As > Java Application.
-3. Consolas (P2): `interfaz/AplicacionSocio`, `interfaz/AplicacionEmpleado` e `interfaz/AplicacionAdministrador`.
-4. Pruebas (P2): clic derecho en la carpeta `test` > Run As > JUnit Test.
+## LOS TRES PROGRAMAS
 
-Usuarios de prueba: `admin / admin123`, `sofia / sofia123`, `ent1 / ent123`, `fis1 / fis123`.
+- `uniandes.dpoo.proyecto1.interfaz.AplicacionSocio`: socios, jugadores e invitados.
+- `uniandes.dpoo.proyecto1.interfaz.AplicacionEmpleado`: entrenadores y fisioterapeutas.
+- `uniandes.dpoo.proyecto1.interfaz.AplicacionAdministrador`: administrador.
 
-Para que las gráficas muestren algo, en el login hay que oprimir "Cargar datos de prueba". Ese botón carga `datos/club_pruebas.txt`, que tiene dos meses de partidos, ventas, reservas y entrenamientos. Ese archivo lo arma `pruebas/GeneradorDatosPrueba` usando los mismos métodos del club, así que los datos cumplen las reglas.
+Ejecutar una aplicación a la vez y salir antes de abrir otra para cargar los cambios guardados.
 
-## QUÉ HAY EN CADA PAQUETE
+## USUARIOS DE EJEMPLO
 
-Todos los paquetes empiezan por `uniandes.dpoo.proyecto1`.
+| Rol | Usuario | Clave |
+| --- | --- | --- |
+| Administrador | admin | admin123 |
+| Socia | sofia | sofia123 |
+| Socio/jugador | andres | andres123 |
+| Entrenador | ent1 | ent123 |
+| Fisioterapeuta | fis1 | fis123 |
 
-| Paquete | Qué tiene |
-|---|---|
-| `administracion` | `Club`, que es el objeto raíz, y `GeneradorReportes`, que hace las consultas de los reportes y de las gráficas |
-| `usuarios` | Socio, administrador, entrenador, fisioterapeuta e invitado |
-| `conjunto`, `competencias`, `individuales`, `entrenamiento`, `tienda` | El dominio del P1 |
-| `torneos` | Torneos internos (P2) |
-| `persistencia` | Lectura y escritura de `datos/club.txt` y `datos/torneos.txt` |
-| `interfaz` | Las consolas (P1 y P2) |
-| `gui` | La interfaz gráfica (P3): ventana, login, paneles por rol y gráficas |
-| `pruebas` | El generador de datos de prueba |
+## ARCHIVOS DE DATOS
 
-La regla que se sigue en todo el proyecto es que la interfaz pide y muestra, y el dominio decide. Si un panel necesita calcular algo, el cálculo va en `Club` o en `GeneradorReportes` y el panel solo lo llama. Así la consola y la ventana usan la misma lógica.
+- `datos/club_ejemplo.txt`: datos iniciales incluidos.
+- `datos/club.txt`: se crea y actualiza al cerrar sesión o salir.
+- `datos/torneos.txt`: se crea y actualiza al cerrar sesión o salir; guarda torneos y bonos.
 
-## CÓMO LLEGA UN BOTÓN AL DOMINIO (EJEMPLO: EL PASTEL)
+Primero se carga el club y luego sus torneos. La entrega no incluye `bin`, `datos/club.txt` ni `datos/torneos.txt`.
 
-1. El usuario cambia el equipo en el filtro de la gráfica de resultados.
-2. `PanelGrafica` es el listener del combo (patrón Observer de Swing). En `actionPerformed` llama a `actualizar()`.
-3. `actualizar()` borra la gráfica que había y llama a `crearGrafica()`, que cada gráfica implementa a su manera.
-4. `PanelGraficaResultados.crearGrafica()` le pide a `GeneradorReportes.contarResultadosDeEquipo(equipo, tipo)` el conteo de victorias, derrotas y empates.
-5. El panel pasa ese mapa a un `DefaultPieDataset` y JFreeChart dibuja el pastel.
+**Volver a empezar con el club de ejemplo** solo aparece en la aplicación del administrador y reemplaza los cambios guardados.
 
-JFreeChart solo se usa dentro de `gui/graficas`. La lógica devuelve mapas y listas normales y no sabe nada de la librería. La cuarta gráfica, `MapaOcupacion`, está dibujada a mano con Java2D.
+## PROBAR UN TORNEO AHORA
 
-## CÓMO TRABAJAR SIN DAÑARLE NADA A LOS DEMÁS
+1. Entrar por AplicacionAdministrador con admin/admin123.
+2. Torneos internos > Crear un torneo > Individual > Recreativo.
+3. Dar un nombre nuevo. En fecha del torneo pulsar Enter para hoy; indicar 2 cupos y pulsar Enter en fecha límite preferencial. Elegir bono 15 %, Tenis, Intermedio y Sencillos.
+4. Cerrar sesión y salir.
+5. Abrir AplicacionSocio. Entrar como andres, elegir Torneos internos > Inscribirme a un torneo y seleccionar el creado. Cerrar sesión.
+6. Entrar como sofia y repetir la inscripción. Cerrar sesión y salir. Su perfil se crea cuando hace falta.
+7. Abrir AplicacionAdministrador: Torneos internos > Iniciar un torneo. Seleccionar el torneo.
+8. Registrar el resultado de un encuentro > seleccionar torneo, final y ganador. El programa muestra campeón y premio.
+9. Consultar el historial, cerrar y salir. Volver a abrir y consultar el historial: debe conservarse el campeón, los participantes y el premio.
 
-La rama `main` siempre tiene que compilar y correr. Para hacer un cambio o probar otro diseño, cada uno trabaja en su propia rama:
+## PRUEBAS JUNIT
 
-```
-git checkout main
-git pull
-git checkout -b nombre-de-la-rama
-(hacer cambios y commits)
-git push -u origin nombre-de-la-rama
-```
+Ejecutar `test/uniandes/dpoo/proyecto1/CorreccionesTorneoTest.java` con Run As > JUnit Test. Usar la carpeta del proyecto como directorio de trabajo.
 
-Después se abre un Pull Request en GitHub, otro del grupo lo revisa y se une a `main`. Si el diseño no convence, la rama se deja y `main` no cambia.
+Hay **12 pruebas de regresión**: 4 rechazos por perfil/usuario inactivo en pareja o equipo, 2 inscripciones activas, 4 rechazos por fechas pasadas y 2 creaciones válidas de hoy. Pasaron las 12.
 
-Commits pequeños y con un mensaje que diga qué se hizo, por ejemplo "Pantalla para inscribirse a un torneo". No se suben `bin/` ni `datos/club.txt`, y eso ya lo controla el `.gitignore`.
+También se verificaron los tres main, el filtro de empleados, el torneo completo y la persistencia mediante recorridos reales de consola. Esas verificaciones no se cuentan como pruebas JUnit.
 
-## LO QUE FALTA
+Estas 12 pruebas no cubren todos los requerimientos del Proyecto 1 ni todas las historias nuevas: todavía no satisfacen por sí solas el criterio de una prueba de integración por cada requerimiento funcional.
 
-| # | Qué | Dónde | Responsable |
-|---|---|---|---|
-| 1 | Pantallas de torneos internos (crear, inscribirse, ver cuadro y premios) | `gui`, usando lo que ya hace `interfaz/OpcionesTorneos` | |
-| 2 | Que la ventana cargue y guarde `datos/torneos.txt` igual que `AplicacionClub` | `VentanaPrincipal` (cargar y `guardarClub`) | |
-| 3 | Que un invitado pueda entrar. Hoy la ventana lo trata como empleado y se cae | `VentanaPrincipal.iniciarSesion` | |
-| 4 | Sacar de los paneles la lógica que quedó ahí y pasarla a `GeneradorReportes` o `Club` | `PanelEmpleado.registrarEstadisticas` (escoge la estadística por el nombre del deporte), `PanelEmpleado.registrarAsistencia`, `PanelSocio.programarPractica`, `PanelSocio.registrarResultadoPractica`, `PanelSocio.verConvocatorias` (ya existe `GeneradorReportes.convocatoriasDeJugador`) | |
-| 5 | Bocetos a mano del diseño preliminar de la interfaz, para el documento | `Documentos/P3` | |
-| 6 | Probar a mano comprar, reservar e inscribirse desde la ventana | | |
-| 7 | Documento del P3: diagrama de clases completo (sección 9) y anexo de IA | `Documentos/P3` | |
-| 8 | Cambiar `lib/jfreechart-1.5.6.jar` por el oficial de Maven Central (misma versión y mismo nombre) | `lib` | |
-| 9 | Guion de la sustentación (máximo 6 minutos) | | |
+## DOCUMENTO Y DIAGRAMAS
+
+`Documentos/Documento_de_Analisis_y_Diseno_P2_Grupo4.docx` contiene la primera versión del documento. `Diagramas/` contiene seis fuentes PlantUML y sus PNG.
+
+Quedan los avisos solicitados para completar el banco oficial de la mini-competencia y la colección completa de prompts. RN-35 ya existía para jugadores inactivos; se reutiliza y no se introduce RN-53.
